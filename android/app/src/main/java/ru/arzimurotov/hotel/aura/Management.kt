@@ -19,7 +19,7 @@ private val statuses = mapOf("AVAILABLE" to "В эксплуатации", "MAIN
     "CONFIRMED" to "Подтверждена", "CHECKED_IN" to "Гость заселён", "CANCELLED" to "Отменена",
     "COMPLETED" to "Завершена", "true" to "Да", "false" to "Нет")
 
-/** Forms are scoped to a section and discarded when the account leaves the admin panel. */
+/** Панель администратора. Черновик привязан к разделу и удаляется при выходе из панели. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Management(state: AuraState, model: AuraViewModel) {

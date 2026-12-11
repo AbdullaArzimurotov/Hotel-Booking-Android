@@ -1,5 +1,6 @@
 package ru.arzimurotov.hotel.ui
 
+import androidx.core.net.toUri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -123,7 +124,7 @@ fun OfflineConfirmation(bytes: ByteArray?, consumed: () -> Unit, email: String =
                         val mailQuery =
                             android.content.Intent(
                                 android.content.Intent.ACTION_SENDTO,
-                                android.net.Uri.parse("mailto:"),
+                                "mailto:".toUri(),
                             )
                         val clients =
                             context.packageManager

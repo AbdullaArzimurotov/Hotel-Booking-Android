@@ -8,9 +8,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 
+/** Точка входа Android. Создаёт модель экрана один раз на время жизни Activity. */
 class AuraActivity : ComponentActivity() {
     private val model: AuraViewModel by viewModels()
 
+    /** Настраивает системные панели и передаёт модель в корневой компонент Compose. */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(

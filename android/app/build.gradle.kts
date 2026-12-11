@@ -15,8 +15,9 @@ android {
         applicationId = "ru.arzimurotov.aurahotel"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.0.3"
+        versionCode = 14
+        versionName = "1.0.4"
+        testApplicationId = "ru.arzimurotov.aurahotel.qa104"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Приватный ключ не попадает в Git. Debug Run работает на Mac/Windows без него.

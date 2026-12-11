@@ -1,5 +1,6 @@
 package ru.arzimurotov.hotel.ui
 
+import androidx.core.graphics.drawable.toDrawable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -143,7 +144,7 @@ fun OfflineMapScreen(
                                 val point = LatLong(lat, lon)
                                 if (!map.boundingBox().contains(point)) return
                                 val icon =
-                                    android.graphics.Bitmap.createBitmap(
+                                    androidx.core.graphics.createBitmap(
                                         42,
                                         42,
                                         android.graphics.Bitmap.Config.ARGB_8888,
@@ -164,10 +165,7 @@ fun OfflineMapScreen(
                                 canvas.drawText(if (hotel) "Г" else "М", 21f, 29f, paint)
                                 val bitmap =
                                     AndroidGraphicFactory.convertToBitmap(
-                                        android.graphics.drawable.BitmapDrawable(
-                                            ctx.resources,
-                                            icon,
-                                        )
+                                        icon.toDrawable(ctx.resources)
                                     )
                                 layerManager.layers.add(
                                     object : Marker(point, bitmap, 0, 0) {
