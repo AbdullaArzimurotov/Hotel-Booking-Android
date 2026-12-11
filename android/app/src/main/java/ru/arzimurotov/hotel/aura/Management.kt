@@ -1,8 +1,6 @@
 package ru.arzimurotov.hotel.aura
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -22,6 +20,7 @@ private val statuses = mapOf("AVAILABLE" to "В эксплуатации", "MAIN
     "COMPLETED" to "Завершена", "true" to "Да", "false" to "Нет")
 
 /** Forms are scoped to a section and discarded when the account leaves the admin panel. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Management(state: AuraState, model: AuraViewModel) {
     val section = state.section
@@ -34,9 +33,21 @@ internal fun Management(state: AuraState, model: AuraViewModel) {
     var draft by remember(section) { mutableStateOf<Map<String,String>?>(null) }
     var query by remember(section) { mutableStateOf("") }
     var cancel by remember(section) { mutableStateOf<Map<String,String>?>(null) }
-    state.summary?.let { Text("Номеров: ${it.rooms}    Броней: ${it.bookings}    Услуг: ${it.services.size}",
-        style = MaterialTheme.typography.titleMedium) }
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    state.summary?.let { summary ->
+        FlowRow(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Номеров" to summary.rooms, "Броней" to summary.bookings, "Услуг" to summary.services.size).forEach { (label,count) ->
+                Surface(Modifier.weight(1f).widthIn(min = 88.dp), shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.primaryContainer) {
+                    Column(Modifier.padding(10.dp)) {
+                        Text(label, style = MaterialTheme.typography.labelMedium)
+                        Text(count.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+    FlowRow(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         sections.forEach { (key,title) ->
             FilterChip(section == key, { model.loadAdmin(key) }, { Text(title) }, enabled = !state.busy && draft == null)
         }
@@ -47,12 +58,21 @@ internal fun Management(state: AuraState, model: AuraViewModel) {
         keys.forEach { k ->
             val value = form[k].orEmpty()
             fun set(v:String) { draft = form + (k to v) }
-            when(k) {
-                "enabled","included" -> Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            when {
+                k == "code" && section == "rooms" -> {
+                    Text("Категория номера", fontWeight = FontWeight.SemiBold)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        state.roomCategories.forEach { type ->
+                            val code = type.getValue("code")
+                            FilterChip(value == code, { set(code) }, { Text(type.getValue("name")) })
+                        }
+                    }
+                }
+                k == "enabled" || k == "included" -> Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text(fields.getValue(k),Modifier.weight(1f))
                     Switch(value == "true", { set(it.toString()) })
                 }
-                "status" -> {
+                k == "status" -> {
                     listOf("AVAILABLE","MAINTENANCE").forEach { status ->
                         FilterChip(value == status, { set(status) }, { Text(statuses.getValue(status)) })
                     }
@@ -62,7 +82,7 @@ internal fun Management(state: AuraState, model: AuraViewModel) {
                     label = { Text(if (k == "code" && section == "rooms") "Код категории" else fields.getValue(k)) })
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button({ model.saveAdmin(form) { draft = null; query = "" } }, enabled = !state.busy) { Text("Сохранить") }
             TextButton({ draft = null }, enabled = !state.busy) { Text("Отмена") }
         }
@@ -70,7 +90,7 @@ internal fun Management(state: AuraState, model: AuraViewModel) {
     }
     OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
         label = { Text("Поиск · " + sections.getValue(section)) })
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (keys.isNotEmpty()) Button({
             draft = when (section) {
                 "rooms" -> mapOf("status" to "AVAILABLE")
@@ -86,7 +106,15 @@ internal fun Management(state: AuraState, model: AuraViewModel) {
         OutlinedCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp),verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.filterKeys { it != "id" }.forEach { (key,value) ->
-                    if(value.isNotBlank()) Text("${fields[key] ?: key} · ${if (key in listOf("status","enabled","included")) statuses[value] ?: value else value}")
+                    if (value.isNotBlank()) {
+                        val display = when {
+                            key == "code" && section == "rooms" -> state.roomCategories.find { it["code"] == value }?.get("name") ?: value
+                            key in listOf("status","enabled","included") -> statuses[value] ?: value
+                            else -> value
+                        }
+                        val label = if (key == "code" && section == "rooms") "Категория" else fields[key] ?: key
+                        Text("$label · $display", fontWeight = if (key in listOf("number","name","title","full_name","reference")) FontWeight.Bold else FontWeight.Normal)
+                    }
                 }
                 if (keys.isNotEmpty()) TextButton({
                     draft = if (section == "services") row + ("id" to row.getValue("code")) else row

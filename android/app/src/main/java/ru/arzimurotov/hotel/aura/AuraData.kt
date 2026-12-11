@@ -158,6 +158,7 @@ data class AuraState(
     val stays: List<AuraStay> = emptyList(),
     val summary: AuraSummary? = null,
     val adminRows: List<Map<String,String>> = emptyList(),
+    val roomCategories: List<Map<String,String>> = emptyList(),
     val section: String = "rooms",
     val favorites: Set<String> = emptySet(),
     val busy: Boolean = false,
@@ -254,7 +255,8 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun refreshAdmin(section: String) {
         val summary = client.summary(token())
         val rows = client.rows(section, token())
-        mutable.update { it.copy(summary = summary, section = section, adminRows = rows) }
+        val categories = if (section == "rooms") client.rows("types", token()) else emptyList()
+        mutable.update { it.copy(summary = summary, section = section, adminRows = rows, roomCategories = categories) }
     }
 
     fun loadAdmin(section: String = "rooms") = run { refreshAdmin(section) }
@@ -297,7 +299,7 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun clearAccount() {
         cachedToken = null
         withContext(Dispatchers.IO) { store.clear() }
-        mutable.update { it.copy(profile = null, bookings = emptyList(), stays = emptyList(), summary = null, adminRows = emptyList(), section = "rooms") }
+        mutable.update { it.copy(profile = null, bookings = emptyList(), stays = emptyList(), summary = null, adminRows = emptyList(), roomCategories = emptyList(), section = "rooms") }
     }
 
     private fun run(action: suspend () -> Unit) {

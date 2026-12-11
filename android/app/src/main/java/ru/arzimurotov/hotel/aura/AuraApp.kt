@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package ru.arzimurotov.hotel.aura
 
 import android.app.DatePickerDialog
@@ -23,6 +25,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +57,7 @@ private fun price(value: Double): String = NumberFormat.getNumberInstance(Locale
 
 @Composable
 fun AuraApp(model: AuraViewModel) {
+    val compact = LocalConfiguration.current.screenWidthDp < 360 || LocalDensity.current.fontScale > 1.15f
     val state by model.state.collectAsStateWithLifecycle()
     var page by rememberSaveable { mutableStateOf("Главная") }
     var selectedRoom by remember { mutableStateOf<AuraRoom?>(null) }
@@ -111,14 +117,16 @@ fun AuraApp(model: AuraViewModel) {
                 if (page in sections.map { it.first }) {
                     NavigationBar(containerColor = Color.White) {
                         sections.forEach { (name, glyph) ->
-                            NavigationBarItem(page == name, { visit(name) }, { TravelIcon(glyph) },
-                                modifier = Modifier.testTag("aura_nav_$name"), label = { Text(name) })
+                            NavigationBarItem(page == name, { visit(name) }, { TravelIcon(glyph, description = name) },
+                                modifier = Modifier.testTag("aura_nav_$name"),
+                                alwaysShowLabel = !compact,
+                                label = { Text(name, textAlign = TextAlign.Center, maxLines = 2) })
                         }
                     }
                 }
             },
         ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding)) {
+            Column(Modifier.fillMaxSize().padding(padding), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (page != "Главная") {
                     Surface(color = Color.White) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
@@ -140,12 +148,14 @@ fun AuraApp(model: AuraViewModel) {
                     }
                 }
                 key(page) {
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                    Column(Modifier.widthIn(max = 760.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         when (page) {
                             "Главная" -> {
                                 Hero()
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = if (compact) 2 else 4,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Shortcut("Номера", Glyph.BOOKING, Modifier.weight(1f)) {
                                         visit("Поиск номера")
                                         model.search(state.query.copy(wifi = false))
@@ -237,10 +247,10 @@ fun AuraApp(model: AuraViewModel) {
 
 @Composable
 private fun Hero() {
-    Box(Modifier.fillMaxWidth().height(220.dp).clip(MaterialTheme.shapes.extraLarge)) {
-        Image(painterResource(R.drawable.hotel_exterior), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Aubergine))))
-        Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 210.dp).clip(MaterialTheme.shapes.extraLarge)) {
+        Image(painterResource(R.drawable.hotel_exterior), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Aubergine.copy(alpha = .64f), Aubergine))))
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, end = 20.dp, top = 84.dp, bottom = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Image(painterResource(R.drawable.aura_mark), null, Modifier.size(width = 36.dp, height = 24.dp))
                 Text("AURA HOTEL", color = Champagne, style = MaterialTheme.typography.labelLarge)
@@ -257,7 +267,7 @@ private fun Shortcut(text: String, icon: Glyph, modifier: Modifier, action: () -
         Column(Modifier.fillMaxWidth().padding(vertical = 13.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             TravelIcon(icon, Modifier.size(21.dp), color = Aubergine)
-            Text(text, style = MaterialTheme.typography.labelSmall)
+            Text(text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         }
     }
 }
@@ -275,13 +285,15 @@ private fun RoomCard(room: AuraRoom, query: AuraSearch, favorite: Boolean, toggl
                 TravelIcon(Glyph.HEART, description = if (favorite) "Убрать из избранного" else "В избранное", filled = favorite)
             }
         }
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Heading("${room.typeName} · № ${room.number}")
             Text("До ${room.capacity} гостей" + if (room.wifi) " · Wi-Fi" else "", color = Muted)
             if (room.description.isNotBlank()) Text(room.description, style = MaterialTheme.typography.bodyMedium)
-            Text("${price(room.nightlyPrice)} за ночь", fontWeight = FontWeight.Bold)
-            Text("${price(room.nightlyPrice * query.nights)} за ${query.nights} ноч.", color = Muted)
-            Button(open, Modifier.fillMaxWidth().testTag("choose_room")) { Text("Выбрать номер") }
+            HorizontalDivider()
+            Text("${price(room.nightlyPrice * query.nights)} за ${query.nights} ноч.", style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold, color = Aubergine)
+            Text("${price(room.nightlyPrice)} за ночь", color = Muted)
+            Button(open, Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("choose_room")) { Text("Выбрать номер") }
         }
     }
 }
@@ -302,7 +314,8 @@ private fun SearchPanel(state: AuraState, onSearch: (AuraSearch) -> Unit) {
     val guestCount = guests.toIntOrNull()
     val types = (state.rooms + state.featured).distinctBy { it.typeCode }
     Heading("Параметры поездки")
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.25f) 1 else 2,
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         DateField("Заезд", start, state.today, Modifier.weight(1f)) {
             from = it.toString()
             if (!end.isAfter(it)) to = it.plusDays(1).toString()
@@ -339,7 +352,12 @@ private fun DateField(label: String, date: LocalDate, minimum: LocalDate, modifi
             date.year, date.monthValue - 1, date.dayOfMonth).apply {
             datePicker.minDate = minimum.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
         }.show()
-    }, modifier.heightIn(min = 52.dp)) { Text("$label ${date.format(dateFormat)}") }
+    }, modifier.heightIn(min = 58.dp), shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(8.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = Muted)
+            Text(date.format(dateFormat), fontWeight = FontWeight.Bold)
+        }
+    }
 }
 
 @Composable
@@ -451,7 +469,7 @@ private fun Profile(state: AuraState, login: () -> Unit, logout: () -> Unit, adm
     if (BuildConfig.AURA_LOCAL) {
         HorizontalDivider()
         Heading("Подключение")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(state.usb, { connect(true) }, { Text("Телефон по USB") })
             FilterChip(!state.usb, { connect(false) }, { Text("Эмулятор") })
         }
@@ -541,7 +559,7 @@ private fun status(value: String) = when (value) {
 @Composable
 private fun Orders(state: AuraState, open: (Long) -> Unit) {
     var history by rememberSaveable { mutableStateOf(false) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(!history, { history = false }, { Text("Активные") })
         FilterChip(history, { history = true }, { Text("История") })
     }
