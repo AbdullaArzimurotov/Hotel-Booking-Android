@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Гостиница</string>
+    <string name="app_name">Aura Hotel</string>
     <string name="foundation_title">Состояние платформы</string>
     <string name="foundation_subtitle">Реальная связь Android → Ktor → PostgreSQL</string>
     <string name="foundation_stage">Этапы 3–6 · Каталог, бронирование и демооплата</string>

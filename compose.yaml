@@ -1,0 +1,21 @@
+name: hotel-coursework
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: hotel_admin
+      POSTGRES_PASSWORD: ${HOTEL_POSTGRES_ADMIN_PASSWORD:?Start with scripts/dev.py docker-server}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, hotel_admin, -d, postgres]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-data:

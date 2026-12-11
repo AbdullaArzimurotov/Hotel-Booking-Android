@@ -12,32 +12,40 @@ android {
     namespace = "ru.arzimurotov.hotel"
     compileSdk = 36
     defaultConfig {
-        applicationId = "ru.arzimurotov.hotel"
+        applicationId = "ru.arzimurotov.aurahotel"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.9.0"
+        versionCode = 12
+        versionName = "1.0.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Приватный ключ не попадает в Git. Debug Run работает на Mac/Windows без него.
-    // Отдельный release package позволяет сохранить существующую debug-установку и её данные.
-    val privateSigningFile = rootProject.file("../.local/signing.properties")
+    // Подписанный релиз Aura использует постоянный идентификатор приложения.
+    val privateSigningFile = providers.gradleProperty("auraSigningFile").orNull?.let(::file)
+        ?: rootProject.file("../.local/aura-signing.properties")
     val privateSigning = Properties().apply {
         if(privateSigningFile.exists())privateSigningFile.inputStream().use {load(it)}
     }
     if(privateSigningFile.exists())signingConfigs.create("distribution") {
-        storeFile=rootProject.file("../.local/"+privateSigning.getProperty("storeFile"))
+        storeFile=privateSigningFile.parentFile.resolve(privateSigning.getProperty("storeFile"))
         storePassword=privateSigning.getProperty("storePassword")
         keyAlias=privateSigning.getProperty("keyAlias")
         keyPassword=privateSigning.getProperty("keyPassword")
+    }
+    val auraApiBase = providers.gradleProperty("auraApiBase").orNull
+    require(auraApiBase == null || auraApiBase.startsWith("https://") && auraApiBase.endsWith("/")) {
+        "auraApiBase must be an HTTPS URL ending in /"
+    }
+    defaultConfig {
+        buildConfigField("boolean", "AURA_LOCAL", (auraApiBase == null).toString())
+        buildConfigField("String", "AURA_API_BASE", "\"" + (auraApiBase ?: "http://10.0.2.2:8081/") + "\"")
     }
     buildTypes {
         debug {
             buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
         }
         release {
-            applicationIdSuffix = ".offline"
-            if(privateSigningFile.exists())signingConfig=signingConfigs.getByName("distribution")
+                if(privateSigningFile.exists())signingConfig=signingConfigs.getByName("distribution")
             buildConfigField("String", "API_BASE_URL", "\"https://hotel.invalid/\"")
             isMinifyEnabled = false
         }

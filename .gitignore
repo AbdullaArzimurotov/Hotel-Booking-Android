@@ -5,6 +5,7 @@
 .gradle/
 .kotlin/
 **/build/
+desktop-admin/target/
 **/local.properties
 .local/
 __pycache__/
